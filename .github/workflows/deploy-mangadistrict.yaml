@@ -1,0 +1,107 @@
+﻿name: Deploy MangaDistrict
+
+on:
+  push:
+    branches:
+      - fix/mangadistrict
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: mangadistrict-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/fix/mangadistrict'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+      pages: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check code quality
+        run: npm run conformance
+
+      - name: Build MangaDistrict
+        run: npm run bundle
+
+      - name: Verify generated files
+        shell: bash
+        run: |
+          expected=$(printf '%s\n' \
+            'MangaDistrict/index.js' \
+            'MangaDistrict/info.json' \
+            'MangaDistrict/static/icon.png' \
+            'index.html' \
+            'versioning.json' | sort)
+
+          actual=$(find bundles -type f -printf '%P\n' | sort)
+
+          if [ "$expected" != "$actual" ]; then
+            echo "Unexpected bundle contents. Deployment blocked."
+            exit 1
+          fi
+
+          if [ -n "$(find bundles -type l -print)" ]; then
+            echo "Symbolic links detected. Deployment blocked."
+            exit 1
+          fi
+
+      - name: Scan bundle for sensitive information
+        shell: bash
+        run: |
+          if grep -rilE \
+            --include='*.js' \
+            --include='*.json' \
+            --include='*.html' \
+            'github_pat_|gh[pousr]_[A-Za-z0-9]+|AKIA[0-9A-Z]{16}|BEGIN.*PRIVATE KEY|192\.168\.|127\.0\.0\.1' \
+            bundles; then
+            echo "Potential sensitive information detected."
+            exit 1
+          fi
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Upload extension
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: bundles
+          retention-days: 1
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/fix/mangadistrict'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy MangaDistrict
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
