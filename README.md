@@ -1,55 +1,63 @@
-<!--
-SPDX-FileCopyrightText: 2026 The Inkdex maintainers
+﻿# MangaDistrict - Inkdex Compatibility Fix
 
-SPDX-License-Identifier: CC-BY-SA-4.0
--->
+An unofficial, standalone compatibility fix for the original MangaDistrict extension from Inkdex's Madara Extensions project for Paperback.
 
-# Madara Extensions
+## About
 
-Paperback extensions for websites which use the generic Madara theme.
+This project restores compatibility after changes to the MangaDistrict website broke the original extension.
+
+This repository focuses exclusively on MangaDistrict and is independently maintained.
+
+## Compatibility
+
+- Paperback 0.9-r223
+- iOS
 
 ## Available Extensions
 
-- [AllPornComic](https://allporncomic.com)
-- [ArthurScan](https://arthurscan.xyz)
-- [CoffeeManga](https://coffeemanga.ink)
-- [DragonTea](https://dragontea.ink)
-- [GourmetScans](https://gourmetsupremacy.com)
-- [HiperDex](https://hiperdex.com)
-- [LekManga](https://mangalik.net)
-- [LHTranslation](https://lhtranslation.net)
-- [LilyManga](https://lilymanga.net)
-- [MadaraDex](https://madaradex.org)
-- [Manga3asq](https://3asq.pro)
-- [MangaDistrict](https://mangadistrict.com)
-- [MangaReadOrg](https://mangaread.org)
-- [MangaScantrad](https://manga-scantrad.io)
-- [ManhuaPlus](https://manhuaplus.com)
-- [Manhuas](https://manhuaus.com)
-- [ManhwaClub](https://manhwaclub.net)
-- [ManhwaRaw](https://manhwaraw.com)
-- [ManhwaTop](https://manhwatop.com)
-- [SetsuScans](https://setsuscans.com)
-- [ToonGod](https://toongod.com)
-- [Toonily](https://toonily.com)
-- [UToon](https://utoon.net)
-- [WebtoonXYZ](https://www.webtoon.xyz)
-- [YaoiScan](https://yaoiscan.com)
+| Extension     | Status  |
+| ------------- | ------- |
+| MangaDistrict | Working |
+
+## Features
+
+- Browse new, updated, trending and popular titles
+- Search manga and manhwa
+- Cover images and series information
+- Chapter listings and ordering
+- Chapter reading
+- Library integration
+- Chapter and page progress tracking
+
+## Fixes and Improvements
+
+- Updated website HTML selectors
+- Repaired Home page and search functionality
+- Updated series metadata extraction
+- Repaired chapter listings and ordering
+- Fixed missing cover images and SVG placeholders
+- Added fallback cover image extraction
+- Preserved original numeric manga identifiers
+- Removed unrelated extensions for easier maintenance
 
 ## Installation
 
-To add these extensions to Paperback, it’s recommended to install the registry via the [installation page][registry-installation-page] on the Inkdex website. Alternatively, you can install just this repository by visiting [this webpage][repository-installation-page].
+Permanent repository installation coming soon.
 
-## Support Guidelines
+## Credits
 
-Need help? Check out our [Support Guidelines][support-guidelines] in the [registry repository][registry-repository]. Issues and discussions are disabled in the extension repositories and should be posted in the registry repository instead.
+Full credit for the original extension, shared Madara framework, and foundational code goes to the Inkdex maintainers and original contributors.
 
-## Contributing Guidelines
+Original project: [Inkdex - Madara Extensions](https://github.com/inkdex/madara-extensions)
 
-Want to contribute? Read the [Contributing Guidelines][contributing-guidelines] in the [registry repository][registry-repository] to get started.
+This repository builds upon their work and provides compatibility fixes for MangaDistrict.
 
-[registry-installation-page]: https://inkdex.github.io/installation
-[repository-installation-page]: https://inkdex.github.io/madara-extensions/0.9/stable
-[support-guidelines]: https://github.com/inkdex/extensions/blob/master/.github/SUPPORT.md
-[registry-repository]: https://github.com/inkdex/extensions
-[contributing-guidelines]: https://github.com/inkdex/extensions/blob/master/.github/CONTRIBUTING.md
+## Disclaimer
+
+This is an unofficial compatibility fix and is not affiliated with Inkdex, Paperback, or MangaDistrict.
+
+This repository does not host manga, manhwa, or chapter images.
+
+## License
+
+AGPL-3.0-or-later, in accordance with the original project's license.
