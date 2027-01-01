@@ -54,9 +54,13 @@ export class MadaraParser {
     ).replace("Updating", "");
     const synopsis: string = Application.decodeHTMLEntities(
       $(".mtp-summary .mtp-lead").first().text().trim() ||
-        $("div.description-summary, div.summary-container, div.manga-excerpt").first().text().trim() ||
+        $("div.description-summary, div.summary-container, div.manga-excerpt")
+          .first()
+          .text()
+          .trim() ||
         $('meta[property="og:description"]').first().attr("content") ||
-        $('meta[name="description"]').first().attr("content") || "",
+        $('meta[name="description"]').first().attr("content") ||
+        "",
     )
       .replace("Show more", "")
       .trim();
@@ -75,7 +79,8 @@ export class MadaraParser {
       source,
       $('meta[property="og:image"]').first().attr("content"),
     );
-    const parsedStatus: string = $(".mtp-status").first().text().trim() ||
+    const parsedStatus: string =
+      $(".mtp-status").first().text().trim() ||
       $("div.summary-content", $("div.post-content_item").last()).text().trim();
 
     let status: string;
@@ -144,11 +149,13 @@ export class MadaraParser {
       if (!id || seen.has(id)) continue;
       seen.add(id);
 
-      const chapName = link.find(".mtp-ch-nm").first().text().trim() ||
+      const chapName =
+        link.find(".mtp-ch-nm").first().text().trim() ||
         link.closest(".mtp-ch").find(".mtp-ch-nm").first().text().trim() ||
         id;
-      const number = id.match(/(?:chapter|ch)[-_ ]*(\d+(?:[._-]\d+)?)/i)?.[1]
-        ?? chapName.match(/(?:chapter|ch)[.\s-]*(\d+(?:\.\d+)?)/i)?.[1];
+      const number =
+        id.match(/(?:chapter|ch)[-_ ]*(\d+(?:[._-]\d+)?)/i)?.[1] ??
+        chapName.match(/(?:chapter|ch)[.\s-]*(\d+(?:\.\d+)?)/i)?.[1];
       const chapNum = Number.parseFloat((number ?? "0").replace(/[-_]/g, "."));
       const time = link.closest(".mtp-ch").find("time").first();
       const rawDate = time.attr("datetime") ?? time.attr("title") ?? time.text().trim();
@@ -168,7 +175,9 @@ export class MadaraParser {
     }
     // Preserve ID strings; sort by chapter number with stable source order for ties.
     chapters.sort((a, b) => b.chapNum - a.chapNum);
-    chapters.forEach((chapter, index) => { chapter.sortingIndex = chapters.length - index; });
+    chapters.forEach((chapter, index) => {
+      chapter.sortingIndex = chapters.length - index;
+    });
 
     return chapters;
   }
@@ -255,9 +264,7 @@ export class MadaraParser {
       }
       const slug = (href.split(/[?#]/)[0] ?? "").replace(/\/+$/, "").split("/").pop() ?? "";
       if (!slug) continue;
-      const image = await this.getListingCover(
-        $("img", obj).first(), source, postId, slug,
-      );
+      const image = await this.getListingCover($("img", obj).first(), source, postId, slug);
       const subtitle = $("span.font-meta.chapter", obj).first().text().trim();
 
       switch (section.type) {
@@ -328,9 +335,7 @@ export class MadaraParser {
       }
       const slug = (href.split(/[?#]/)[0] ?? "").replace(/\/+$/, "").split("/").pop() ?? "";
       if (!slug) continue;
-      const image = await this.getListingCover(
-        $("img", obj).first(), source, postId, slug,
-      );
+      const image = await this.getListingCover($("img", obj).first(), source, postId, slug);
       const rating: string = $(source.searchRatingSelector, obj).text().trim() ?? "";
       const subtitle: string = $("span.font-meta.chapter", obj).text().trim();
 
