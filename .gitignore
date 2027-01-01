@@ -5,3 +5,32 @@
 /node_modules
 
 /bundles
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+.npmrc
+.netrc
+*.pem
+*.key
+*.pfx
+*.p12
+credentials.json
+secrets.json
+
+# Personal files and backups
+*.zip
+*.bak
+*.log
+/backups/
+/diagnostics/
+/private/
+
+# Temporary diagnostic scripts
+/diagnose-*.cjs
+/check-cover.cjs
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
