@@ -70,9 +70,10 @@ export class MadaraParser {
 
     const rating: number = (Number($("#averagerate").text().trim()) || 0) / 10;
 
-    const image: string = encodeURI(
-      (await this.getImageSrc($(".mtp-cover img, div.summary_image img").first(), source)) ||
-      $('meta[property="og:image"]').first().attr("content") || "",
+    const image = await this.getCoverSrc(
+      $(".mtp-cover img, div.summary_image img").first(),
+      source,
+      $('meta[property="og:image"]').first().attr("content"),
     );
     const parsedStatus: string = $(".mtp-status").first().text().trim() ||
       $("div.summary-content", $("div.post-content_item").last()).text().trim();
@@ -254,7 +255,9 @@ export class MadaraParser {
       }
       const slug = (href.split(/[?#]/)[0] ?? "").replace(/\/+$/, "").split("/").pop() ?? "";
       if (!slug) continue;
-      const image = encodeURI(await this.getImageSrc($("img", obj).first(), source));
+      const image = await this.getListingCover(
+        $("img", obj).first(), source, postId, slug,
+      );
       const subtitle = $("span.font-meta.chapter", obj).first().text().trim();
 
       switch (section.type) {
@@ -325,7 +328,9 @@ export class MadaraParser {
       }
       const slug = (href.split(/[?#]/)[0] ?? "").replace(/\/+$/, "").split("/").pop() ?? "";
       if (!slug) continue;
-      const image: string = encodeURI(await this.getImageSrc($("img", obj).first(), source));
+      const image = await this.getListingCover(
+        $("img", obj).first(), source, postId, slug,
+      );
       const rating: string = $(source.searchRatingSelector, obj).text().trim() ?? "";
       const subtitle: string = $("span.font-meta.chapter", obj).text().trim();
 
@@ -362,6 +367,64 @@ export class MadaraParser {
     }
 
     return "manga";
+  }
+
+  // Cover-only handling. Do not change the chapter reader's image extraction.
+  private normalizeCoverUrl(value: string | undefined, source: MadaraGeneric): string {
+    let url = (value ?? "").trim();
+    if (url.startsWith("//")) url = `https:${url}`;
+    else if (url.startsWith("/")) url = `${source.domain}${url}`;
+    // Inline placeholders are not usable remote cover images.
+    return /^https?:\/\/[^/\s]+/i.test(url) ? url : "";
+  }
+
+  private async getCoverSrc(
+    image: Cheerio<Element> | undefined,
+    source: MadaraGeneric,
+    metadataImage?: string,
+  ): Promise<string> {
+    // Keep the existing behavior for normal covers, including thumbnail settings.
+    try {
+      const existing = this.normalizeCoverUrl(await this.getImageSrc(image, source), source);
+      if (existing) return encodeURI(existing);
+    } catch {
+      // An invalid URL should not prevent the remaining fallbacks from being checked.
+    }
+
+    for (const candidate of [
+      image?.attr("data-src"),
+      image?.attr("data-lazy-src"),
+      image?.attr("data-original"),
+      image?.attr("data-cfsrc"),
+      image?.attr("data-srcset")?.trim().split(/\s+/)[0],
+      image?.attr("srcset")?.trim().split(/\s+/)[0],
+      image?.attr("src"),
+      metadataImage,
+    ]) {
+      const valid = this.normalizeCoverUrl(candidate, source);
+      if (valid) return valid;
+    }
+    return "";
+  }
+
+  private async getListingCover(
+    image: Cheerio<Element>,
+    source: MadaraGeneric,
+    postId: string,
+    slug: string,
+  ): Promise<string> {
+    const cover = await this.getCoverSrc(image, source);
+    if (cover) return cover;
+
+    // If a card contains only a placeholder, use its normal series metadata.
+    // Fail softly so one unavailable cover cannot break the entire listing.
+    try {
+      const mangaId = getUsePostIds(source.usePostIds) ? postId : slug;
+      const details = await source.getMangaDetails(mangaId);
+      return this.normalizeCoverUrl(details.mangaInfo.thumbnailUrl, source);
+    } catch {
+      return "";
+    }
   }
 
   // Utils
