@@ -42,7 +42,7 @@ This repository focuses exclusively on MangaDistrict and is independently mainta
 
 ## Installation
 
-Permanent repository installation coming soon.
+[Add repository to Paperback](https://rdxethan.github.io/paperback-mangadistrict/)
 
 ## Credits
 
