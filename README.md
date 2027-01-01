@@ -1,4 +1,4 @@
-﻿# MangaDistrict - Inkdex Compatibility Fix
+# MangaDistrict - Inkdex Compatibility Fix
 
 An unofficial, standalone compatibility fix for the original MangaDistrict extension from Inkdex's Madara Extensions project for Paperback.
 
@@ -51,6 +51,18 @@ Full credit for the original extension, shared Madara framework, and foundationa
 Original project: [Inkdex - Madara Extensions](https://github.com/inkdex/madara-extensions)
 
 This repository builds upon their work and provides compatibility fixes for MangaDistrict.
+
+## Development and Attribution
+
+- Original developers: Inkdex
+- Independent fork maintainer: RDxEthan
+- Development assistance: OpenAI ChatGPT
+
+The compatibility fixes were developed with AI assistance under the direction of RDxEthan, with manual testing and validation before deployment.
+
+Versions containing the `rdx` identifier represent unofficial releases of this independent fork, not official Inkdex releases.
+
+The original licensing, copyright notices, and developer attribution are retained.
 
 ## Disclaimer
 

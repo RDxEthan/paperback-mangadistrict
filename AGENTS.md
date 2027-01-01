@@ -1,3 +1,22 @@
+# MangaDistrict Independent Fork
+
+This repository is independently maintained by RDxEthan.
+
+Development priorities:
+
+- Preserve user privacy and security.
+- Preserve original licensing and developer attribution.
+- Disclose AI-assisted development transparently.
+- Preserve extension identifiers and reading progress.
+- Avoid unnecessary dependencies and unrelated changes.
+- Validate changes before deployment.
+- Never publish credentials or personal information.
+- Never submit changes to upstream repositories automatically.
+
+The original Inkdex instructions are retained below for reference and for any work intended for upstream contribution.
+
+---
+
 ALWAYS abide by the [Inkdex AI Tool Use Policy].
 
 ALWAYS read the [Inkdex Contributing Guidelines] in full before planning, writing,

@@ -4,13 +4,23 @@
 
 import { ContentRating } from "@paperback/types";
 
-import { basePbConfig, customVersion } from "../generic/config";
+import { basePbConfig } from "../generic/config";
 
 let pbConfig = basePbConfig;
 
 pbConfig.name = "MangaDistrict";
-pbConfig.description = "Extension that pulls content from mangadistrict.com.";
-pbConfig.version = customVersion({ increasePrerelease: 2 });
+pbConfig.description =
+  "Unofficial MangaDistrict compatibility fix maintained by RDxEthan, based on the original Inkdex extension.";
+pbConfig.version = "1.0.1-rdx.1";
 pbConfig.contentRating = ContentRating.ADULT;
+
+pbConfig.developers = [
+  ...pbConfig.developers,
+  {
+    name: "RDxEthan (Maintainer)",
+    website: "https://rdxethan.github.io/paperback-mangadistrict/",
+    github: "https://github.com/RDxEthan",
+  },
+];
 
 export default pbConfig;
