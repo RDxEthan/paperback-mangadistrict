@@ -15,8 +15,8 @@ class MangaDistrictExtension extends MadaraGeneric {
       contentRating: pbconfig.contentRating,
       language: pbconfig.language,
       usePostIds: true,
-      directoryPath: "title",
-      searchMangaSelector: ".page-listing-item",
+      directoryPath: "series",
+      searchMangaSelector: ".page-item-detail:not(.video)",
     });
   }
 }

@@ -203,7 +203,7 @@ export abstract class MadaraGeneric implements ExtensionImpl<typeof basePbConfig
   async getMangaDetails(mangaId: string): Promise<SourceManga> {
     const [_response, buffer] = await Application.scheduleRequest({
       url: getUsePostIds(this.usePostIds)
-        ? `${this.domain}/?p=${mangaId}/`
+        ? `${this.domain}/?p=${mangaId}`
         : `${this.domain}/temp_dirpath/${mangaId}/`,
       method: "GET",
     });
@@ -360,7 +360,7 @@ export abstract class MadaraGeneric implements ExtensionImpl<typeof basePbConfig
 
     const items = await this.parser.parseDiscoverSections($, section, this);
 
-    metadata = { page: page + 1 }; // Madara doesn't support last page checking, will return 404 on website!
+    metadata = items.length ? { page: page + 1 } : undefined;
 
     return {
       items: items,
@@ -410,7 +410,7 @@ export abstract class MadaraGeneric implements ExtensionImpl<typeof basePbConfig
     const usePostIds = getUsePostIds(this.usePostIds);
     const items: SearchResultItem[] = await Promise.all(
       results.map(async (result) => ({
-        mangaId: usePostIds ? (await this.getPostAndSlug(result.slug)).postId : result.slug,
+        mangaId: usePostIds ? result.postId : result.slug,
         imageUrl: result.image,
         title: result.title,
         subtitle: result.subtitle,
@@ -521,12 +521,12 @@ export abstract class MadaraGeneric implements ExtensionImpl<typeof basePbConfig
     const $ = cheerio.load(Application.arrayBufferToUTF8String(buffer));
 
     let parseURL: string;
-    // Step 1: Try to get slug from og-url
-    parseURL = $('meta[property="og:url"]').attr("content") ?? "";
+    // Prefer canonical URL for the current series
+    parseURL = $('link[rel="canonical"]').attr("href") ?? "";
 
-    // Step 2: Try to get slug from canonical
+    // Fall back to Open Graph URL
     if (!parseURL.includes(this.domain)) {
-      parseURL = $('link[rel="canonical"]').attr("href") ?? "";
+      parseURL = $('meta[property="og:url"]').attr("content") ?? "";
     }
 
     if (!parseURL.includes(this.domain)) {

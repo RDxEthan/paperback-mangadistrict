@@ -27,12 +27,12 @@ export class MadaraParser {
     source: MadaraGeneric,
   ): Promise<SourceManga> {
     const title: string = Application.decodeHTMLEntities(
-      $("div.post-title h1, div#manga-title h1").children().remove().end().text().trim(),
+      $("h1.mtp-title, .mtp-title h1, h1").first().text().trim(),
     );
 
-    const secondaryTitleBox = $("h5:contains(Alternative), h5:contains(Alt Name(s))")
-      .parent()
-      .next();
+    const secondaryTitleBox = $(".mtp-alt").first().length
+      ? $(".mtp-alt").first()
+      : $("h5:contains(Alternative), h5:contains(Alt Name(s))").parent().next();
     const secondaryTitles: string[] = [];
 
     for (const title of secondaryTitleBox
@@ -53,21 +53,29 @@ export class MadaraParser {
       $("div.artist-content").first().text().replace("\\n", "").trim(),
     ).replace("Updating", "");
     const synopsis: string = Application.decodeHTMLEntities(
-      $("div.description-summary, div.summary-container, div.manga-excerpt").first().text(),
+      $(".mtp-summary .mtp-lead").first().text().trim() ||
+        $("div.description-summary, div.summary-container, div.manga-excerpt").first().text().trim() ||
+        $('meta[property="og:description"]').first().attr("content") ||
+        $('meta[name="description"]').first().attr("content") || "",
     )
       .replace("Show more", "")
       .trim();
 
-    const shareUrl: string = `${source.domain}/${await source.getDirectoryPath()}/${mangaId}`;
+    const canonical = $('link[rel="canonical"]').first().attr("href") ?? "";
+    const shareUrl: string = canonical.startsWith(`${source.domain}/series/`)
+      ? canonical
+      : /^[1-9]\d*$/.test(mangaId)
+        ? `${source.domain}/?p=${mangaId}`
+        : `${source.domain}/${await source.getDirectoryPath()}/${mangaId}`;
 
     const rating: number = (Number($("#averagerate").text().trim()) || 0) / 10;
 
     const image: string = encodeURI(
-      await this.getImageSrc($("div.summary_image img").first(), source),
+      (await this.getImageSrc($(".mtp-cover img, div.summary_image img").first(), source)) ||
+      $('meta[property="og:image"]').first().attr("content") || "",
     );
-    const parsedStatus: string = $("div.summary-content", $("div.post-content_item").last())
-      .text()
-      .trim();
+    const parsedStatus: string = $(".mtp-status").first().text().trim() ||
+      $("div.summary-content", $("div.post-content_item").last()).text().trim();
 
     let status: string;
     switch (parsedStatus.toUpperCase()) {
@@ -82,17 +90,18 @@ export class MadaraParser {
     let contentRating = source.defaultContentRating;
 
     // Firstly check if the 18+ badge is present on the item
-    const adultBadge = $("span.manga-title-badges.custom.adult");
+    const adultBadge = $(".mtp-pill-adult, span.manga-title-badges.custom.adult");
     if (adultBadge.length) {
       contentRating = ContentRating.ADULT;
     }
 
     const genres: Tag[] = [];
-    for (const obj of $("div.genres-content a").toArray()) {
-      const title = $(obj).text();
-      const id = this.idCleaner($(obj).attr("href") ?? "");
+    for (const obj of $(".mtp-genres a[href], div.genres-content a[href]").toArray()) {
+      const title = $(obj).text().trim();
+      const href = $(obj).attr("href")?.trim() ?? "";
+      const id = (href.split(/[?#]/)[0] ?? "").replace(/\/+$/, "").split("/").pop() ?? "";
 
-      if (!title || !id) continue;
+      if (!title || !id || href === "#") continue;
 
       // If item contains NSFW, set item to adult
       if (["adult", "mature"].includes(title.toLowerCase())) {
@@ -123,60 +132,42 @@ export class MadaraParser {
 
   parseChapterList($: CheerioAPI, sourceManga: SourceManga, source: MadaraGeneric): Chapter[] {
     const chapters: Chapter[] = [];
-    const nodeArray = $("li.wp-manga-chapter  ").toArray();
-    let nodesProcessed = 0;
+    const links = $(".mtp-ch a.mtp-ch-a[href]").toArray();
+    const seen = new Set<string>();
+    for (const obj of links) {
+      const link = $(obj);
+      const href = link.attr("href")?.trim() ?? "";
+      const path = (href.split(/[?#]/)[0] ?? "").replace(/\/+$/, "");
+      if (!path || !path.includes("/chapter-")) continue;
+      const id = path.split("/").pop() ?? "";
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
 
-    // For each available chapter..
-    for (const obj of nodeArray) {
-      const sortingIndex = nodeArray.length - nodesProcessed++;
-      const id = this.idCleaner($("a", obj).first().attr("href") ?? "");
-
-      const chapName = $("a", obj).first().text().trim() ?? "";
-      const chapNumRegex = id.match(
-        /(?:chapter|ch.*?)(\d+\.?\d?(?:[-_]\d+)?)|(\d+\.?\d?(?:[-_]\d+)?)$/,
-      );
-      let chapNum: string | number =
-        chapNumRegex && chapNumRegex[1]
-          ? chapNumRegex[1].replace(/[-_]/gm, ".")
-          : (chapNumRegex?.[2] ?? "0");
-
-      // make sure the chapter number is a number and not NaN
-      chapNum = parseFloat(chapNum) ?? 0;
-
-      let mangaTime: Date;
-      const timeSelector = $(
-        "span.chapter-release-date > a, span.chapter-release-date > span.c-new-tag > a",
-        obj,
-      ).attr("title");
-      if (typeof timeSelector !== "undefined") {
-        // Firstly check if there is a NEW tag, if so parse the time from this
-        mangaTime = this.parseDate(timeSelector ?? "");
-      } else {
-        // Else get the date from the info box
-        mangaTime = this.parseDate($("span.chapter-release-date > i", obj).text().trim());
-      }
-
-      // Check if the date is a valid date, else return the current date
-      if (!mangaTime.getTime()) mangaTime = new Date();
-
-      if (!id || typeof id === "undefined" || id === "#") {
-        console.log(
-          `Could not parse out ID when getting chapters for mangaId:${sourceManga.mangaId} parsedId: ${id}`,
-        );
-        continue;
-      }
-
+      const chapName = link.find(".mtp-ch-nm").first().text().trim() ||
+        link.closest(".mtp-ch").find(".mtp-ch-nm").first().text().trim() ||
+        id;
+      const number = id.match(/(?:chapter|ch)[-_ ]*(\d+(?:[._-]\d+)?)/i)?.[1]
+        ?? chapName.match(/(?:chapter|ch)[.\s-]*(\d+(?:\.\d+)?)/i)?.[1];
+      const chapNum = Number.parseFloat((number ?? "0").replace(/[-_]/g, "."));
+      const time = link.closest(".mtp-ch").find("time").first();
+      const rawDate = time.attr("datetime") ?? time.attr("title") ?? time.text().trim();
+      const parsedDate = this.parseDate(rawDate);
+      // Unknown publication times must not become a different date on each refresh.
+      const publishDate = Number.isFinite(parsedDate.getTime()) ? parsedDate : new Date(0);
       chapters.push({
-        sourceManga: sourceManga,
+        sourceManga,
         chapterId: id,
         langCode: source.language,
-        chapNum: chapNum,
-        title: chapName ? Application.decodeHTMLEntities(chapName) : "",
-        publishDate: mangaTime,
-        sortingIndex: sortingIndex,
+        chapNum: Number.isFinite(chapNum) ? chapNum : 0,
+        title: Application.decodeHTMLEntities(chapName),
+        publishDate,
+        sortingIndex: 0,
         volume: 0,
       });
     }
+    // Preserve ID strings; sort by chapter number with stable source order for ties.
+    chapters.sort((a, b) => b.chapNum - a.chapNum);
+    chapters.forEach((chapter, index) => { chapter.sortingIndex = chapters.length - index; });
 
     return chapters;
   }
@@ -251,17 +242,20 @@ export class MadaraParser {
   ): Promise<DiscoverSectionItem[]> {
     const items: DiscoverSectionItem[] = [];
 
-    for (const obj of $("div.page-item-detail").toArray()) {
-      const image = encodeURI((await this.getImageSrc($("img", obj), source)) ?? "");
-      const title = $("a", $("h3.h5", obj)).last().text();
-
-      const slug = this.idCleaner($("a", $("h3.h5", obj)).attr("href") ?? "");
-      const postId = $("div", obj).attr("data-post-id") ?? "";
-      const subtitle = $("span.font-meta.chapter", obj).first().text().trim();
-
-      if (isNaN(Number(postId)) || !title) {
+    // MangaDistrict's current cards expose the post ID on the card itself.
+    // Keep the original numeric manga IDs and ignore non-manga video cards.
+    for (const obj of $("div.page-item-detail:not(.video)").toArray()) {
+      const titleLink = $(".post-title a[href]", obj).first();
+      const title = titleLink.text().trim();
+      const href = titleLink.attr("href")?.trim() ?? "";
+      const postId = $(obj).attr("data-post-id") ?? "";
+      if (!title || !href || href === "#" || !/^[1-9]\d*$/.test(postId)) {
         continue;
       }
+      const slug = (href.split(/[?#]/)[0] ?? "").replace(/\/+$/, "").split("/").pop() ?? "";
+      if (!slug) continue;
+      const image = encodeURI(await this.getImageSrc($("img", obj).first(), source));
+      const subtitle = $("span.font-meta.chapter", obj).first().text().trim();
 
       switch (section.type) {
         case DiscoverSectionType.featured:
@@ -322,24 +316,26 @@ export class MadaraParser {
     const results = [];
 
     for (const obj of $(source.searchMangaSelector).toArray()) {
-      const slug: string =
-        ($("a", obj).attr("href") ?? "").replace(/\/$/, "").split("/").pop() ?? "";
-
-      if (!slug) {
-        throw new Error(`Unable to parse slug  (${slug})!`);
+      const titleLink = $(".post-title a[href]", obj).first();
+      const href = titleLink.attr("href")?.trim() ?? "";
+      const title = titleLink.text().trim();
+      const postId = $(obj).attr("data-post-id") ?? "";
+      if (!href || href === "#" || !title || !/^[1-9]\d*$/.test(postId)) {
+        continue;
       }
-
-      const title: string = $("a", obj).attr("title") ?? "";
-      const image: string = encodeURI(await this.getImageSrc($("img", obj), source));
+      const slug = (href.split(/[?#]/)[0] ?? "").replace(/\/+$/, "").split("/").pop() ?? "";
+      if (!slug) continue;
+      const image: string = encodeURI(await this.getImageSrc($("img", obj).first(), source));
       const rating: string = $(source.searchRatingSelector, obj).text().trim() ?? "";
       const subtitle: string = $("span.font-meta.chapter", obj).text().trim();
 
       results.push({
+        postId: postId,
         slug: slug,
         image: image,
         title: Application.decodeHTMLEntities(title),
         subtitle: Application.decodeHTMLEntities(
-          subtitle ? `${subtitle} | ⭐${rating}` : `⭐${rating}`,
+          [subtitle, rating ? `⭐${rating}` : ""].filter(Boolean).join(" | "),
         ),
       });
     }
