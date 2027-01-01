@@ -43,6 +43,48 @@ jobs:
       - name: Build MangaDistrict
         run: npm run bundle
 
+      - name: Customize repository webpage
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          page = Path("bundles/index.html")
+          html = page.read_text(encoding="utf-8")
+
+          old = [
+              "baseUrl: window.location",
+              ".toString()",
+              ".replace('index.html', '')",
+              ".replace(/\\/$/, ''),"
+          ]
+
+          pattern = r"\s*".join(map(re.escape, old))
+          replacement = r"baseUrl: new URL('.', window.location.href).href.replace(/\/$/, ''),"
+
+          html, count = re.subn(
+              pattern, lambda _: replacement, html
+          )
+
+          if count != 1:
+              raise SystemExit("Unexpected homepage structure")
+
+          page.write_text(html, encoding="utf-8")
+
+          manifest = Path("bundles/versioning.json")
+          data = json.loads(manifest.read_text(encoding="utf-8"))
+          data["repository"]["name"] = "MangaDistrict - Inkdex Compatibility Fix"
+          data["repository"]["description"] = "Unofficial compatibility fix for Paperback 0.9. Based on the original Inkdex Madara Extensions project."
+          manifest.write_text(
+              json.dumps(data, indent=2) + "\n",
+              encoding="utf-8"
+          )
+
+          print("Repository webpage customized successfully.")
+          PY
+
       - name: Verify generated files
         shell: bash
         run: |
